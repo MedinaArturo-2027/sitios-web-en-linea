@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Refaccionaria El Motor</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 p-6 font-sans text-slate-800">
+    <div class="max-w-5xl mx-auto">
+        <!-- Encabezado y Botón -->
+        <div class="flex justify-between items-center mb-6">
+            <div>
+                <h1 class="text-2xl font-bold text-slate-900">Refaccionaria "El Motor"</h1>
+                <p class="text-sm text-slate-500">Control de Inventario y Ventas (4 Tablas)</p>
+            </div>
+            <button onclick="agregar()" class="bg-emerald-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-emerald-700">+ Agregar Dato</button>
+        </div>
+
+        <!-- Tarjetas de Resumen -->
+        <div class="grid grid-cols-3 gap-4 mb-6">
+            <div class="bg-white p-4 rounded-xl border"><p class="text-xs text-slate-500">REFACCIONES</p><p id="kpi1" class="text-xl font-bold">0</p></div>
+            <div class="bg-white p-4 rounded-xl border"><p class="text-xs text-slate-500">CAPITAL EN BODEGA</p><p id="kpi2" class="text-xl font-bold text-emerald-600">$0</p></div>
+            <div class="bg-amber-50 p-4 rounded-xl border border-amber-200"><p class="text-xs text-amber-700">INGRESOS POR VENTA</p><p id="kpi3" class="text-xl font-bold">$0</p></div>
+        </div>
+
+        <!-- Pestañas de las 4 Tablas -->
+        <div class="bg-white rounded-xl border overflow-hidden shadow-sm">
+            <div class="flex border-b bg-slate-50 text-sm font-medium">
+                <button onclick="ver('productos')" id="t-productos" class="px-5 py-3 bg-white text-emerald-600 border-b-2 border-emerald-600">1. Productos</button>
+                <button onclick="ver('categorias')" id="t-categorias" class="px-5 py-3 text-slate-600">2. Categorías</button>
+                <button onclick="ver('vendedores')" id="t-vendedores" class="px-5 py-3 text-slate-600">3. Vendedores</button>
+                <button onclick="ver('ventas')" id="t-ventas" class="px-5 py-3 text-slate-600">4. Ventas</button>
+            </div>
+            <table class="w-full text-left text-sm">
+                <thead id="thead" class="bg-slate-50 text-slate-500 uppercase text-xs border-b"></thead>
+                <tbody id="tbody" class="divide-y"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        let actual = 'productos';
+        const db = {
+            productos: [
+                ['REF-10', 'Aceite Sintético 5W-30', 'Lubricantes', 48, 280],
+                ['REF-20', 'Juego de Balatas Delanteras', 'Frenos', 22, 650],
+                ['REF-30', 'Batería 12V Alto Rendimiento', 'Eléctrico', 10, 2150],
+                ['REF-40', 'Filtro de Aire Universal', 'Motor', 35, 190]
+            ],
+            categorias: [
+                ['CAT-A', 'Lubricantes', 'Anaquel 1 - Aceites'],
+                ['CAT-B', 'Frenos', 'Anaquel 3 - Suspensión'],
+                ['CAT-C', 'Eléctrico', 'Vitrina Principal'],
+                ['CAT-D', 'Motor', 'Almacén Fondo']
+            ],
+            vendedores: [
+                ['EMP-01', 'Carlos Mendoza', 'Matutino', 'Mostrador 1'],
+                ['EMP-02', 'Sofía Castellanos', 'Vespertino', 'Mostrador 2'],
+                ['EMP-03', 'Luis Poot', 'Completo', 'Entregas Taller']
+            ],
+            ventas: [
+                ['FAC-501', 'Carlos Mendoza', 'Batería 12V Alto Rendimiento', 2, 4300],
+                ['FAC-502', 'Sofía Castellanos', 'Aceite Sintético 5W-30', 6, 1680],
+                ['FAC-503', 'Luis Poot', 'Juego de Balatas Delanteras', 3, 1950]
+            ]
+        };
+
+        const columnas = {
+            productos: ['Código', 'Refacción', 'Categoría', 'Existencia', 'Precio ($)', 'Acción'],
+            categorias: ['Clave', 'Categoría', 'Ubicación Física', 'Acción'],
+            vendedores: ['Nómina', 'Empleado', 'Horario', 'Área Asignada', 'Acción'],
+            ventas: ['Factura', 'Vendedor', 'Artículo', 'Cantidad', 'Importe ($)', 'Acción']
+        };
+
+        function ver(tabla) {
+            actual = tabla;
+            ['productos', 'categorias', 'vendedores', 'ventas'].forEach(t => {
+                document.getElementById('t-' + t).className = (t === tabla)
+                    ? 'px-5 py-3 bg-white text-emerald-600 border-b-2 border-emerald-600'
+                    : 'px-5 py-3 text-slate-600';
+            });
+            dibujar();
+        }
+
+        function dibujar() {
+            document.getElementById('thead').innerHTML = `<tr>${columnas[actual].map(c => `<th class="p-3">${c}</th>`).join('')}</tr>`;
+            document.getElementById('tbody').innerHTML = db[actual].map((fila, i) => `
+                <tr class="hover:bg-slate-50">
+                    ${fila.map(dato => `<td class="p-3">${dato}</td>`).join('')}
+                    <td class="p-3"><button onclick="borrar(${i})" class="text-rose-600 hover:underline">Quitar</button></td>
+                </tr>`).join('');
+            
+            document.getElementById('kpi1').innerText = db.productos.length;
+            document.getElementById('kpi2').innerText = '$' + db.productos.reduce((s, p) => s + (p[3] * p[4]), 0).toLocaleString();
+            document.getElementById('kpi3').innerText = '$' + db.ventas.reduce((s, v) => s + v[4], 0).toLocaleString();
+        }
+
+        function agregar() {
+            const cols = columnas[actual].slice(0, -1);
+            const nuevo = cols.map(c => {
+                const val = prompt(`Escribe ${c}:`);
+                return isNaN(val) || val === '' ? val : Number(val);
+            });
+            if (nuevo[0]) { db[actual].push(nuevo); dibujar(); }
+        }
+
+        function borrar(i) { db[actual].splice(i, 1); dibujar(); }
+
+        dibujar();
+    </script>
+</body>
+</html>
